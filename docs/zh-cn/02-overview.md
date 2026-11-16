@@ -1,6 +1,6 @@
 # 02 概览：控制台布局与导航
 
-登录成功后进入控制台，整体布局为「左侧导航 + 右侧内容区」。首次使用建议先浏览本章，再跟做 [19 场景实战](19-scenarios.md)。
+登录成功后进入控制台，整体布局为「左侧导航 + 右侧内容区」。首次使用建议先浏览本章，再跟做 [20 场景实战](20-scenarios.md)。
 
 ## 2.1 导航结构
 
@@ -26,7 +26,8 @@ AI 网关
 │   └─ Entity管理       类型 / 组织（配额、限流、模型访问控制）
 │
 ├─ 系统安全
-│   └─ 密钥收敛          库内敏感密钥的批量重加密 / 解密
+│   ├─ 密钥收敛          库内敏感密钥的批量重加密 / 解密
+│   └─ 访问日志          访问日志 Header 白名单（请求头 / 响应头采集）
 │
 ├─ 数据报表              运营数据可视化：总览指标、图表与日志明细
 ├─ 用户管理              控制台账号与 Token（管理员）
@@ -48,6 +49,6 @@ AI 网关
 
 ## 2.4 下一步
 
-- 首次配置请跟做 [19 场景实战](19-scenarios.md)；
-- 字段级说明见各模块章节（顺序与左侧导航一致）：[AI业务集群](03-ai-business-cluster.md)、[模型定价](04-model-prices.md)、[模型服务商](05-model-provider.md)、[EPP 调度](06-epp-schedule.md)、[路由表](07-route.md)、[AI缓存规则](08-ai-cache-rules.md)、[流量镜像规则](09-traffic-mirror-rules.md)、[意图配置](10-intent-config.md)、[AI上下文压缩](11-ai-context.md)、[API Key](12-api-key.md)、[批量任务](13-batch-tasks.md)、[Entity 类型](14-entity-type.md)、[Entity 组织](15-entity.md)、[密钥收敛](16-key-reencrypt.md)、[数据报表](17-report.md)、[操作日志](18-operation-logs.md)；
-- 术语与常见报错回查 [20 附录](20-appendix.md)。
+- 首次配置请跟做 [20 场景实战](20-scenarios.md)；
+- 字段级说明见各模块章节（顺序与左侧导航一致）：[AI业务集群](03-ai-business-cluster.md)、[模型定价](04-model-prices.md)、[模型服务商](05-model-provider.md)、[EPP 调度](06-epp-schedule.md)、[路由表](07-route.md)、[AI缓存规则](08-ai-cache-rules.md)、[流量镜像规则](09-traffic-mirror-rules.md)、[意图配置](10-intent-config.md)、[AI上下文压缩](11-ai-context.md)、[API Key](12-api-key.md)、[批量任务](13-batch-tasks.md)、[Entity 类型](14-entity-type.md)、[Entity 组织](15-entity.md)、[密钥收敛](16-key-reencrypt.md)、[访问日志](17-access-log.md)、[数据报表](18-report.md)、[操作日志](19-operation-logs.md)；
+- 术语与常见报错回查 [21 附录](21-appendix.md)。
