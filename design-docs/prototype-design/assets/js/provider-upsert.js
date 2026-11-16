@@ -954,7 +954,7 @@ window.ProviderUpsert = (function () {
             '描述',
             '<input type="text" class="ivu-input proto-field" data-field="description" value="' +
               IvuUI.escapeHtml(data.description) +
-              '" placeholder="最多 256 个字符"' +
+              '" placeholder="最多 256 字节（UTF-8 计，中文按 3 字节）"' +
               disabled +
               ' />',
           ),
@@ -1074,8 +1074,9 @@ window.ProviderUpsert = (function () {
     if (isAdd && (existingNames || []).indexOf(name) !== -1) {
       return 'Provider 名称已存在';
     }
-    if (data.description && data.description.length > 256) {
-      return '描述不能超过 256 个字符';
+    // 2026-11-16：描述长度按 UTF-8 字节计（与 api-define providers.md 对齐），复用 Prototype.utf8Bytes
+    if (data.description && Prototype.utf8Bytes(data.description) > 256) {
+      return '描述不能超过 256 字节（UTF-8 计，中文按 3 字节）';
     }
     if (data.description && /[\x00-\x1F\x7F]/.test(data.description)) {
       return '描述不能包含控制字符';

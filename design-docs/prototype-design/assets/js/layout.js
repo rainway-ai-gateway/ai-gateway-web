@@ -23,6 +23,7 @@ var NAV_ICONS = {
   'BatchTask.list': 'ivu-icon ivu-icon-ios-archive',
   'systemSecurity.admin.list': 'ivu-icon ivu-icon-ios-lock',
   'ReencryptSweep.list': 'ivu-icon ivu-icon-ios-lock',
+  'AccessLog.list': 'ivu-icon ivu-icon-ios-list-outline',
   'Report.list': 'ivu-icon ivu-icon-md-analytics',
 };
 
@@ -160,6 +161,14 @@ window.PrototypeNav = [
         page: 'security.html',
         text: '密钥收敛',
         icon: navIcon('ReencryptSweep.list'),
+      },
+      {
+        // 后端 nav_tree.toml 尚无此菜单项，原型中作为占位先行（待 api conf 补齐）
+        id: 'AccessLog.list',
+        i18n: 'AccessLogManage',
+        page: 'access-log.html',
+        text: '访问日志',
+        icon: navIcon('AccessLog.list'),
       },
     ],
   },
