@@ -190,6 +190,7 @@ export default {
     BatchTaskManage: '批量任务',
     SystemSecurityManage: '系统安全',
     ReencryptSweepManage: '密钥收敛',
+    AccessLogManage: '访问日志',
   },
   instancePool: {
     name: '实例池',
@@ -1004,6 +1005,12 @@ export default {
     ensureReasoningContentInvalid: '推理内容补齐协议仅支持 openai / anthropic，且不重复',
     ensureReasoningContentNotInProvider:
       '推理内容补齐协议 {proto} 不在所属服务商协议（{protocols}）内',
+    maxConcurrencyPerKey: '单 Key 最大并发会话数',
+    maxConcurrencyPerKeyTip:
+      '对集群内每把上游 Key 统一生效：同一时刻允许绑定到单把 Key 的最大并发会话数；会话以客户端会话标识计，同一会话的多个并发请求只计 1；0 = 不限（默认）；>0 时依赖数据面 AIKeyAffinity 的 Redis，未配置或故障期间限制不生效（请求照常放行）',
+    maxConcurrencyPerKeyPlaceholder: '0 表示不限制',
+    maxConcurrencyPerKeyInvalid: '单 Key 最大并发会话数须为 ≥ 0 的整数（0 = 不限）',
+    maxConcurrencyPerKeyUnlimited: '0（不限）',
     stripPrefix: '裁剪前缀',
     stripPrefixTip: '开启后转发给下游前会从请求 model 字段中去掉该前缀',
     ownedProvider: '所属服务商',
@@ -1122,6 +1129,8 @@ export default {
   provider: {
     name: '服务商',
     basicInfo: '基本信息',
+    // api-define：描述上限 256 字节（按 UTF-8 计）
+    descriptionLengthError: '描述不能超过 256 字节（按 UTF-8 字节计）',
     protocols: '协议',
     models: '模型',
     modelList: '模型列表',
@@ -1922,5 +1931,32 @@ export default {
     taskNotFound: '未找到任务：{id}',
     triggerFailed: '触发收敛任务失败',
     loadFailed: '加载任务失败',
+  },
+  accessLog: {
+    desc: '访问日志 Header 白名单',
+    descDetail:
+      '按白名单采集指定请求头/响应头，写入访问日志的 req_headers / res_headers 字段，供下游按 Header 维度做流量分析与问题排查。单例全局配置，保存为整组全量替换。采集语义（由数据面实现）：多值头按逗号（,）拼接为一个值写入；Header 值超过 2048 字节时截断（对齐下游列宽）；白名单缺省为空 = 不采集（存量部署行为不变）；写入日志的 Header 名称为规范化形式。',
+    reqTitle: '请求头白名单（req_headers）',
+    resTitle: '响应头白名单（res_headers）',
+    reqLabel: '请求头白名单',
+    resLabel: '响应头白名单',
+    reqEmpty: '未配置（不采集任何请求头）',
+    resEmpty: '未配置（不采集任何响应头）',
+    reqPlaceholder: '输入请求头名称，如 x-request-id',
+    resPlaceholder: '输入响应头名称，如 x-trace-id',
+    add: '添加',
+    reqHint:
+      '大小写不敏感，保存后服务端统一归一为规范形式（如 x-request-id → X-Request-Id）；同一列表内归一去重后重复会返回 422；长度 ≤128 字节、仅允许 RFC 7230 token 字符；Authorization / Proxy-Authorization 禁止采集。',
+    resHint:
+      '与请求头白名单同规则：长度 ≤128 字节、仅允许 RFC 7230 token 字符、归一去重、敏感头禁止采集；Cookie / Set-Cookie 允许配置，但服务端会记录 Warn 级审计日志提示会话凭证风险。',
+    readonlyHint: '当前账号为只读角色，仅可查看配置。',
+    loadFailed: '加载访问日志配置失败',
+    saveSuccess: '保存成功',
+    saveFailed: '保存访问日志配置失败',
+    emptyName: 'Header 名称不能为空',
+    nameTooLong: 'Header 名称长度不能超过 {max} 字节',
+    nameIllegalChars: 'Header 名称含非法字符（仅允许 RFC 7230 token 字符）',
+    sensitiveHeader: '{name} 为敏感凭证头，禁止采集（服务端返回 422）',
+    duplicateHeader: 'Header 已存在（大小写不敏感）：{name}',
   },
 };

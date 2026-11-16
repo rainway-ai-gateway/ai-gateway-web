@@ -191,6 +191,7 @@ export default {
     BatchTaskManage: 'Batch Tasks',
     SystemSecurityManage: 'System Security',
     ReencryptSweepManage: 'Key Re-encryption',
+    AccessLogManage: 'Access Log',
   },
   instancePool: {
     name: 'Instance Pool',
@@ -1062,6 +1063,13 @@ export default {
       'Reasoning-content-backfill protocols only support openai / anthropic, without duplicates',
     ensureReasoningContentNotInProvider:
       'Protocol {proto} is not in the owned provider protocols ({protocols})',
+    maxConcurrencyPerKey: 'Max Concurrent Sessions per Key',
+    maxConcurrencyPerKeyTip:
+      'Applies to every upstream key of the cluster: the maximum number of sessions bound to a single key at the same time; a session is identified by the client session id and concurrent requests of the same session count as one; 0 = unlimited (default); when > 0 it relies on the data-plane AIKeyAffinity Redis — if it is missing or failing, the limit is not enforced (requests pass through)',
+    maxConcurrencyPerKeyPlaceholder: '0 means unlimited',
+    maxConcurrencyPerKeyInvalid:
+      'Max concurrent sessions per key must be an integer ≥ 0 (0 = unlimited)',
+    maxConcurrencyPerKeyUnlimited: '0 (unlimited)',
     stripPrefix: 'Strip Prefix',
     stripPrefixTip:
       'When enabled, the prefix will be stripped from the request model before forwarding',
@@ -1201,6 +1209,7 @@ export default {
   provider: {
     name: 'Provider',
     basicInfo: 'Basic Information',
+    descriptionLengthError: 'Description cannot exceed 256 bytes (UTF-8)',
     protocols: 'Protocols',
     models: 'Models',
     modelList: 'Model List',
@@ -2023,5 +2032,33 @@ export default {
     taskNotFound: 'Task not found: {id}',
     triggerFailed: 'Failed to trigger sweep task',
     loadFailed: 'Failed to load task',
+  },
+  accessLog: {
+    desc: 'Access log header whitelist',
+    descDetail:
+      'Headers listed here are collected and written to the access log req_headers / res_headers fields for downstream traffic analysis and troubleshooting. Single global config; saving replaces the whole set. Collection semantics (implemented by the data plane): multi-value headers are joined with a comma; header values longer than 2048 bytes are truncated; an empty whitelist means nothing is collected (existing deployments keep current behavior); header names in the log are in canonical form.',
+    reqTitle: 'Request header whitelist (req_headers)',
+    resTitle: 'Response header whitelist (res_headers)',
+    reqLabel: 'Request header whitelist',
+    resLabel: 'Response header whitelist',
+    reqEmpty: 'Not configured (no request header is collected)',
+    resEmpty: 'Not configured (no response header is collected)',
+    reqPlaceholder: 'Enter a request header name, e.g. x-request-id',
+    resPlaceholder: 'Enter a response header name, e.g. x-trace-id',
+    add: 'Add',
+    reqHint:
+      'Case-insensitive: names are normalized to canonical form on save (e.g. x-request-id → X-Request-Id); duplicates after normalization return 422; max 128 bytes and RFC 7230 token characters only; Authorization / Proxy-Authorization are rejected.',
+    resHint:
+      'Same rules as the request whitelist: max 128 bytes, RFC 7230 token characters only, deduplicated after normalization, sensitive headers rejected; Cookie / Set-Cookie are allowed but a Warn-level audit log entry is recorded.',
+    readonlyHint: 'Read-only account: configuration is view-only.',
+    loadFailed: 'Failed to load access log config',
+    saveSuccess: 'Saved successfully',
+    saveFailed: 'Failed to save access log config',
+    emptyName: 'Header name cannot be empty',
+    nameTooLong: 'Header name cannot exceed {max} bytes',
+    nameIllegalChars: 'Header name contains illegal characters (RFC 7230 token characters only)',
+    sensitiveHeader:
+      '{name} is a sensitive credential header and cannot be collected (the server returns 422)',
+    duplicateHeader: 'Header already exists (case-insensitive): {name}',
   },
 };

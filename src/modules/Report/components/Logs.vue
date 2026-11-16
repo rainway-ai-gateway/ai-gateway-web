@@ -540,9 +540,9 @@ export default {
       this.detailsDrawerVisible = true;
     },
 
-    // 接口以 0 表示「未设置」（非流式请求无 TTFT/TPOT），与 null 统一按无值展示
+    // 接口以 null 表示「未记录」；0 为实测值（BFE 对非 file/batch 模式的响应，含非流式，均记录首包耗时），照常展示
     fmtUsDetail(us) {
-      if (us == null || us === 0) return '-';
+      if (us == null) return '-';
       return this.helpers.fmtUs(us);
     },
 

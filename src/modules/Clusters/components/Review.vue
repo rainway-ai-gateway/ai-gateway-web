@@ -209,6 +209,10 @@
           <li class="title">{{ $t('gatewayConfig.ensureReasoningContent') }}:</li>
           <li class="value">{{ displayEnsureReasoningContent }}</li>
         </ul>
+        <ul class="clearFloat">
+          <li class="title">{{ $t('gatewayConfig.maxConcurrencyPerKey') }}:</li>
+          <li class="value">{{ displayMaxConcurrencyPerKey }}</li>
+        </ul>
         <ul class="clearFloat detail-row detail-row-block">
           <li class="title">{{ $t('gatewayConfig.modelRedirect') }}:</li>
           <li class="value">
@@ -788,6 +792,16 @@ export default {
                     ? this.llmConfigData.ensure_reasoning_content
                     : [];
             return list.length ? list.join(', ') : '-';
+        },
+        // 0（缺省）= 不限；>0 展示具体上限
+        displayMaxConcurrencyPerKey() {
+            const value =
+                this.llmConfigData && this.llmConfigData.max_concurrency_per_key;
+            const num = Number(value);
+            if (value == null || value === '' || !Number.isFinite(num) || num <= 0) {
+                return this.$t('gatewayConfig.maxConcurrencyPerKeyUnlimited');
+            }
+            return String(num);
         },
         displayPassiveHealthData() {
             return formatPassiveHealthCheckForApi(this.passiveHealthData);

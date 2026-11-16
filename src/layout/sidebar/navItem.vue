@@ -119,6 +119,10 @@ export default {
                 'SystemSecurityManage': 'ivu-icon-ios-lock',
                 'ReencryptSweep.list': 'ivu-icon-ios-lock',
                 'ReencryptSweepManage': 'ivu-icon-ios-lock',
+
+                // 访问日志：按 Header 维度做流量分析，取「文档列表」图标区分于密钥收敛
+                'AccessLog.list': 'ivu-icon-ios-list-box',
+                'AccessLogManage': 'ivu-icon-ios-list-box',
             }
         };
     },

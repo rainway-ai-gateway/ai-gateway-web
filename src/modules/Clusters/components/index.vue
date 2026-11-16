@@ -270,6 +270,11 @@ function formatLlmConfigForApi(llmConfig) {
             ? src.ensure_reasoning_content
             : []
     };
+    // 单 Key 最大并发会话数：0（缺省）= 不限，省略等价默认，不下发
+    const maxConcurrencyPerKey = Number(src.max_concurrency_per_key);
+    if (Number.isInteger(maxConcurrencyPerKey) && maxConcurrencyPerKey > 0) {
+        result.max_concurrency_per_key = maxConcurrencyPerKey;
+    }
     if (result.strip_prefix) {
         result.match_prefix = src.match_prefix || '';
     }

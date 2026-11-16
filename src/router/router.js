@@ -201,6 +201,16 @@ export default [
         name: 'ReencryptSweep.list',
       },
       {
+        component: (r) =>
+          require.ensure(
+            [],
+            () => r(require('../modules/AccessLog')),
+            'AccessLog.list',
+          ),
+        path: 'access-log',
+        name: 'AccessLog.list',
+      },
+      {
         component: r => require.ensure([], () => r(require('../modules/Cert')), 'certs.list'),
         path: 'cert',
         name: 'certs.list'
