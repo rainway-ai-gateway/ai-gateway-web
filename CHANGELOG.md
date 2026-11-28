@@ -38,6 +38,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [v0.2.0] - 2026-11-16
+
+### Added
+
+- Access log configuration page with header whitelist management (api v0.2.0 field schema)
+- Cluster gateway config: max concurrency per API key (`max_concurrency_per_key`)
+
+### Fixed
+
+- Report log detail shows TTFT/TPOT zero values correctly (#315)
+
 ## [v0.1.0] - 2026-11-14
 
 ### Added
@@ -363,6 +374,7 @@ AI Gateway Web v0.0.2 — Instance pool & build refresh. Focuses on EPP instance
 - Consumer management: API Key lifecycle with model allowlist, token quota, expiry, IP whitelist
 - User & access: system/tenant views, user management, token management
 
+[v0.2.0]: https://github.com/rainway-ai-gateway/ai-gateway-web/releases/tag/v0.2.0
 [v0.1.0]: https://github.com/rainway-ai-gateway/ai-gateway-web/releases/tag/v0.1.0
 [v0.11.0]: https://github.com/rainway-ai-gateway/ai-gateway-web/releases/tag/v0.11.0
 [v0.0.10]: https://github.com/rainway-ai-gateway/ai-gateway-web/releases/tag/v0.0.10
