@@ -159,6 +159,26 @@
             <Option value="anthropic">anthropic</Option>
           </Select>
         </FormItem>
+        <FormItem prop="max_concurrency_per_key">
+          <span slot="label" class="provider-label">
+            {{ $t('gatewayConfig.maxConcurrencyPerKey') }}
+            <Tooltip placement="top" transfer max-width="360">
+              <div slot="content" class="provider-tip-content">
+                {{ $t('gatewayConfig.maxConcurrencyPerKeyTip') }}
+              </div>
+              <Icon type="ios-help-circle-outline" class="provider-help-icon" />
+            </Tooltip>
+          </span>
+          <InputNumber
+            v-model="formData.max_concurrency_per_key"
+            :min="0"
+            :step="1"
+            :precision="0"
+            style="width: 100%;"
+            size="small"
+            :placeholder="$t('gatewayConfig.maxConcurrencyPerKeyPlaceholder')"
+          />
+        </FormItem>
       </Card>
 
       <Card :title="$t('gatewayConfig.modelRedirect')" class="llm-section-card">
@@ -1213,6 +1233,19 @@ export default {
             }
             callback();
         };
+        // 每把上游 Key 的最大并发会话数：缺省/0 = 不限，其余须为 >=0 整数（api 校验规则逐条对齐）
+        const validateMaxConcurrencyPerKey = (rule, value, callback) => {
+            if (value === undefined || value === null || value === '') {
+                callback();
+                return;
+            }
+            const num = Number(value);
+            if (!Number.isInteger(num) || num < 0) {
+                callback(new Error(that.$t('gatewayConfig.maxConcurrencyPerKeyInvalid')));
+                return;
+            }
+            callback();
+        };
         const validateEnsureReasoningContent = (rule, value, callback) => {
             const list = Array.isArray(value) ? value : [];
             const seen = {};
@@ -1596,6 +1629,8 @@ export default {
                 strip_prefix: false,
                 price_miss_action: 'fallback_chat',
                 ensure_reasoning_content: [],
+                // api-define：缺省 0 = 不限；表单内以 0 表示不限
+                max_concurrency_per_key: 0,
                 models: [],
                 model_mappings: [{ source_model: '', target_model: '' }],
                 keys: [{ name: '', weight: 0 }],
@@ -1613,6 +1648,9 @@ export default {
                 price_miss_action: [{ validator: validatePriceMissAction, trigger: 'change' }],
                 ensure_reasoning_content: [
                     { validator: validateEnsureReasoningContent, trigger: 'change' }
+                ],
+                max_concurrency_per_key: [
+                    { validator: validateMaxConcurrencyPerKey, trigger: 'change' }
                 ],
                 model_mappings: [{ validator: validateMappings, trigger: 'change' }],
                 keys: [{ validator: validateKeys, trigger: 'change' }],
@@ -1846,6 +1884,10 @@ export default {
             this.formData.ensure_reasoning_content = Array.isArray(src.ensure_reasoning_content)
                 ? src.ensure_reasoning_content.slice()
                 : [];
+            this.formData.max_concurrency_per_key =
+                src.max_concurrency_per_key != null
+                    ? Number(src.max_concurrency_per_key)
+                    : 0;
             this.formData.models = (src.models || []).slice();
             this.formData.model_mappings =
                 src.model_mappings && src.model_mappings.length
@@ -2297,6 +2339,13 @@ export default {
                 tmpData.ensure_reasoning_content = Array.isArray(tmpData.ensure_reasoning_content)
                     ? tmpData.ensure_reasoning_content
                     : [];
+                // 单 Key 最大并发会话数：0（缺省）= 不限，与 api「省略等价默认」一致，不下发
+                const maxConcurrencyPerKey = Number(tmpData.max_concurrency_per_key);
+                if (Number.isInteger(maxConcurrencyPerKey) && maxConcurrencyPerKey > 0) {
+                    tmpData.max_concurrency_per_key = maxConcurrencyPerKey;
+                } else {
+                    delete tmpData.max_concurrency_per_key;
+                }
                 const affinity = tmpData.key_affinity || {};
                 tmpData.key_affinity = {
                     enabled: !!affinity.enabled,

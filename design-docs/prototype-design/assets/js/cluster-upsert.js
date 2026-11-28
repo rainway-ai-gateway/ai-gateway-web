@@ -138,6 +138,11 @@ window.ClusterUpsert = (function () {
           (row.llm_config && row.llm_config.price_miss_action) || 'fallback_chat',
         ensure_reasoning_content:
           (row.llm_config && row.llm_config.ensure_reasoning_content) || [],
+        // 2026-11-16 llm_config.max_concurrency_per_key：每把上游 Key 最大并发会话数（0 = 不限）
+        max_concurrency_per_key:
+          row.llm_config && row.llm_config.max_concurrency_per_key != null
+            ? row.llm_config.max_concurrency_per_key
+            : 0,
         models: provider && provider.models ? provider.models.slice() : [],
         model_mappings: [
           { source_model: 'gpt-4-turbo', target_model: 'gpt-4o' },
@@ -527,6 +532,18 @@ window.ClusterUpsert = (function () {
           '需要补齐 reasoning_content 的协议列表：部分思考模式上游要求最后一条 user 消息后的 assistant 消息回传 reasoning_content；开启后网关为该窗口内 assistant 补空串（openai）或空 thinking 块（anthropic）。空选 = 关闭',
         ),
       '<div id="proto-ensure-rc-wrap">' + ensureRcCheckboxHtml + '</div>',
+    );
+
+    var maxConcurrencyPerKeyHtml = IvuUI.formTopItem(
+      '单 Key 最大并发会话数' +
+        helpIcon(
+          '对集群内每把上游 Key 统一生效：同一时刻允许绑定到单把 Key 的最大会话数；会话以客户端会话标识计，同一会话的多个并发请求只计 1；0 = 不限（默认）；>0 时依赖数据面 Redis，未配置或故障期间限制不生效（放行）',
+        ),
+      '<div class="ivu-input-wrapper ivu-input-type-text"><input type="number" class="ivu-input proto-field" data-field="llm.max_concurrency_per_key" value="' +
+        (llm.max_concurrency_per_key != null && llm.max_concurrency_per_key !== ''
+          ? llm.max_concurrency_per_key
+          : '') +
+        '" min="0" placeholder="0 表示不限制" /></div>',
     );
 
     var selectedModels = llm.models || [];
@@ -929,7 +946,8 @@ window.ClusterUpsert = (function () {
           ) +
           stripPrefixHtml +
           priceMissActionHtml +
-          ensureReasoningHtml,
+          ensureReasoningHtml +
+          maxConcurrencyPerKeyHtml,
       ) +
       '</div></div>' +
       '<div class="llm-card"><div class="llm-card-title">模型重定向</div><div class="llm-card-body">' +
@@ -1151,7 +1169,7 @@ window.ClusterUpsert = (function () {
           ) +
             IvuUI.formTopItem(
               '队列 TTL（秒）' +
-                helpIcon('有端点时的排队预算；0 = 显式禁用驱逐；缺省由 EPP 决定（默认 60s）'),
+                helpIcon('有端点时的排队预算（秒）；0 = 显式禁用驱逐；缺省 9 秒'),
               '<div class="ivu-input-wrapper ivu-input-type-text"><input type="number" class="ivu-input proto-field" data-field="epp.epp_config.flow_control.queue_ttl" value="' +
                 (fc.queue_ttl != null && fc.queue_ttl !== ''
                   ? fc.queue_ttl
@@ -1239,7 +1257,7 @@ window.ClusterUpsert = (function () {
             ) +
             IvuUI.formTopItem(
               '调用超时' +
-                helpIcon('首条消息收发超时，合法 Go duration 且 > 0，默认 3s'),
+                helpIcon('首条消息收发超时，合法 Go duration 且 > 0，默认 11s；必须大于队列 TTL 与无端点队列 TTL 的最大值'),
               durationFieldHtml('epp.epp_runtime.timeout.call', rtTimeout.call, 's'),
               true,
             ),
@@ -1452,6 +1470,12 @@ window.ClusterUpsert = (function () {
       reviewRow(
         '推理内容补齐协议',
         (llm.ensure_reasoning_content || []).join(', ') || '-',
+      ) +
+      reviewRow(
+        '单 Key 最大并发会话数',
+        llm.max_concurrency_per_key != null && llm.max_concurrency_per_key !== ''
+          ? String(llm.max_concurrency_per_key)
+          : '0（不限）',
       ) +
       '<ul class="clearFloat detail-row detail-row-block"><li class="title">模型重定向:</li><li class="value">' +
       (llm.model_mappings && llm.model_mappings.length
@@ -1796,6 +1820,15 @@ window.ClusterUpsert = (function () {
       ['fallback_chat', 'bill_zero', 'reject'].indexOf(llm.price_miss_action) === -1
     ) {
       return '缺价处置动作须为 fallback_chat / bill_zero / reject';
+    }
+
+    // 2026-11-16 llm_config.max_concurrency_per_key：≥0 整数，0 = 不限
+    var mc = llm.max_concurrency_per_key;
+    if (mc != null && mc !== '') {
+      var mcNum = Number(mc);
+      if (!Number.isInteger(mcNum) || mcNum < 0) {
+        return '单 Key 最大并发会话数须为 ≥ 0 的整数（0 = 不限）';
+      }
     }
 
     var erc = llm.ensure_reasoning_content || [];

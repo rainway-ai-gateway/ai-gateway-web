@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="../assets/static/css/app.css" />
+    <link rel="stylesheet" href="../assets/static/css/ai-rule.css" />
+    <link rel="stylesheet" href="../assets/font/iconfont.css" />
+    <link rel="stylesheet" href="../assets/css/prototype-overrides.css" />
+    <style>
+      .al-note { color:#2d8cf0; background:#f0faff; border:1px solid #aed0ee; border-radius:4px; padding:8px 12px; margin-bottom:16px; font-size:13px; line-height:1.7; }
+      .al-error { color:#ed4014; background:#fff1f0; border:1px solid #ffa39e; border-radius:4px; padding:8px 12px; margin-bottom:16px; font-size:13px; display:none; }
+      .al-hint { color:#808695; font-size:12px; line-height:1.7; margin-top:8px; }
+      .al-view-empty { color:#c5c8ce; font-size:13px; }
+      .al-view-tags { display:flex; flex-wrap:wrap; gap:8px; min-height:24px; }
+      .al-tags { display:flex; flex-wrap:wrap; gap:8px; min-height:32px; padding:6px 8px; border:1px solid #dcdee2; border-radius:4px; background:#fff; }
+      .al-tags-empty { color:#c5c8ce; font-size:13px; line-height:20px; }
+      .al-tag { display:inline-flex; align-items:center; gap:6px; max-width:100%; }
+      .al-tag-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .al-tag-close { cursor:pointer; color:#808695; font-size:12px; }
+      .al-tag-close:hover { color:#ed4014; }
+      .al-add-row { display:flex; gap:8px; margin-top:8px; }
+      .al-add-row input { flex:1; height:32px; border:1px solid #dcdee2; border-radius:4px; padding:0 8px; }
+      .route-editor-header { position:relative; margin-bottom:16px; display:flex; align-items:flex-start; gap:16px; }
+      .al-alert { flex:1; display:flex; gap:8px; background:#f0faff; border:1px solid #aed0ee; border-radius:4px; padding:8px 12px; color:#515a6e; font-size:14px; line-height:1.7; }
+      .al-alert-icon { flex-shrink:0; width:16px; height:16px; margin-top:4px; border-radius:50%; background:#2d8cf0; color:#fff; font-size:12px; font-style:italic; font-family:Georgia, serif; line-height:16px; text-align:center; }
+      .al-alert-body { flex:1; }
+      .al-alert-title { font-weight:600; color:#17233d; }
+      .al-alert-desc { margin-top:4px; }
+      .route-owner-label { color:#515a6e; font-size:14px; margin-bottom:12px; padding-right:180px; line-height:1.7; }
+      .route-header-submit { flex-shrink:0; display:flex; align-items:center; gap:8px; }
+      .al-readonly-tip { color:#808695; font-size:12px; }
+    </style>
+    <script src="../assets/js/mock-data.js"></script>
+    <script src="../assets/js/ivu-ui.js"></script>
+    <script src="../assets/js/layout.js"></script>
+    <script src="../assets/js/prototype.js"></script>
+  </head>
+  <body>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        var root = Layout.render({ pageId: 'AccessLog.list', basePath: '../' });
+        var isReadonly = Prototype.isReadonly();
+        root.innerHTML = '<div id="access-log-page"></div>';
+
+        // GET /open-api/v1/access-log/config：缺失字段按 [] 处理
+        var saved = {
+          req_headers: ((MockData.accessLogConfig || {}).req_headers || []).slice(),
+          res_headers: ((MockData.accessLogConfig || {}).res_headers || []).slice()
+        };
+
+        var state = {
+          mode: 'view', // view | edit
+          draft: { req_headers: [], res_headers: [] },
+          error: ''
+        };
+
+        // 服务端敏感头硬拒绝（大小写不敏感）
+        var SENSITIVE_HEADERS = ['authorization', 'proxy-authorization'];
+        // RFC 7230 token 字符
+        var TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+        var MAX_HEADER_BYTES = 128;
+
+        function card(title, body) {
+          return '<div style="margin-bottom:16px;">' + IvuUI.card(title, body) + '</div>';
+        }
+
+        // 大小写不敏感判重（服务端按 http.CanonicalHeaderKey 归一后再判重）
+        function normalized(name) {
+          return String(name || '').trim().toLowerCase();
+        }
+
+        function validateHeaderName(name) {
+          var value = String(name || '').trim();
+          if (!value) return 'Header 名称不能为空';
+          if (Prototype.utf8Bytes(value) > MAX_HEADER_BYTES) {
+            return 'Header 名称长度不能超过 ' + MAX_HEADER_BYTES + ' 字节';
+          }
+          if (!TOKEN_RE.test(value)) {
+            return 'Header 名称含非法字符（仅允许 RFC 7230 token 字符）';
+          }
+          if (SENSITIVE_HEADERS.indexOf(normalized(value)) !== -1) {
+            return value + ' 为敏感凭证头，禁止采集（服务端返回 422）';
+          }
+          return '';
+        }
+
+        function fieldLabel(field) {
+          return field === 'req_headers' ? '请求头' : '响应头';
+        }
+
+        // ======= 展示态：只读文案 =======
+        function viewBody(field) {
+          var list = saved[field] || [];
+          if (!list.length) {
+            return '<div class="al-view-empty">未配置（不采集任何' + fieldLabel(field) + '）</div>';
+          }
+          return '<div class="al-view-tags">' + list.map(function (name) {
+            return IvuUI.tag(IvuUI.escapeHtml(name), 'primary');
+          }).join('') + '</div>';
+        }
+
+        // ======= 编辑态：表单 =======
+        function draftTagsHtml(field) {
+          var list = state.draft[field] || [];
+          if (!list.length) {
+            return '<div class="al-tags"><span class="al-tags-empty">未配置（不采集任何' +
+              fieldLabel(field) + '）</span></div>';
+          }
+          return '<div class="al-tags">' + list.map(function (name, idx) {
+            return '<span class="ivu-tag ivu-tag-primary ivu-tag-checked al-tag">' +
+              '<span class="ivu-tag-text al-tag-text">' + IvuUI.escapeHtml(name) + '</span>' +
+              '<i class="al-tag-close" data-field="' + field + '" data-index="' + idx + '">✕</i>' +
+              '</span>';
+          }).join('') + '</div>';
+        }
+
+        function editBody(field) {
+          return draftTagsHtml(field) +
+            '<div class="al-add-row">' +
+              '<input type="text" class="al-new-header" data-field="' + field +
+                '" placeholder="输入' + fieldLabel(field) + '名称，如 ' +
+                (field === 'req_headers' ? 'x-request-id' : 'x-trace-id') + '" maxlength="128" />' +
+              IvuUI.btn('添加', 'primary', 'small', 'al-add-btn', 'data-field="' + field + '"') +
+            '</div>' +
+            '<div class="al-hint">大小写不敏感，保存后服务端统一归一为规范形式（如 x-request-id → X-Request-Id）；' +
+            '同一列表内归一去重后重复会返回 422；长度 ≤128 字节、仅允许 RFC 7230 token 字符；' +
+            'Authorization / Proxy-Authorization 禁止采集' +
+            (field === 'res_headers' ? '；Cookie / Set-Cookie 允许配置，但会记录 Warn 级审计日志提示会话凭证风险' : '') +
+            '。</div>';
+        }
+
+        function headerHtml() {
+          var editing = state.mode === 'edit';
+          var actions;
+          if (isReadonly) {
+            actions = '';
+          } else if (editing) {
+            actions =
+              IvuUI.btn('取消', 'default', 'small', '', 'id="al-cancel"') +
+              IvuUI.btn('保存', 'success', 'small', '', 'id="al-save"');
+          } else {
+            actions = IvuUI.btn('编辑', 'primary', 'small', '', 'id="al-edit"');
+          }
+          return '<div class="route-editor-header">' +
+            '<div class="al-alert">' +
+              '<span class="al-alert-icon">i</span>' +
+              '<div class="al-alert-body">' +
+                '<div class="al-alert-title">访问日志 Header 白名单</div>' +
+                '<div class="al-alert-desc">' +
+                  '按白名单采集指定请求头/响应头，写入访问日志的 req_headers / res_headers 字段，供下游按 Header 维度做流量分析与问题排查。' +
+                  '单例全局配置，保存为整组全量替换。采集语义（由数据面实现）：多值头按逗号（,）拼接为一个值写入；' +
+                  'Header 值超过 2048 字节时截断（对齐下游列宽）；白名单缺省为空 = 不采集（存量部署行为不变）；' +
+                  '写入日志的 Header 名称为规范化形式。' +
+                  (isReadonly ? '<div class="al-readonly-tip">当前账号为只读角色，仅可查看配置。</div>' : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="route-header-submit">' + actions + '</div>' +
+            '</div>';
+        }
+
+        function render() {
+          var page = document.getElementById('access-log-page');
+          if (!page) return;
+          var editing = state.mode === 'edit';
+          var body = function (field) {
+            return editing ? editBody(field) : viewBody(field);
+          };
+          page.innerHTML =
+            headerHtml() +
+            '<div class="al-error" id="al-error"></div>' +
+            card('请求头白名单（req_headers）', body('req_headers')) +
+            card('响应头白名单（res_headers）', body('res_headers'));
+          if (state.error) showError(state.error);
+          bind();
+        }
+
+        function showError(message) {
+          state.error = message || '';
+          var el = document.getElementById('al-error');
+          if (!el) return;
+          if (message) {
+            el.textContent = message;
+            el.style.display = 'block';
+          } else {
+            el.textContent = '';
+            el.style.display = 'none';
+          }
+        }
+
+        function enterEdit() {
+          state.mode = 'edit';
+          state.draft = {
+            req_headers: saved.req_headers.slice(),
+            res_headers: saved.res_headers.slice()
+          };
+          state.error = '';
+          render();
+        }
+
+        function cancelEdit() {
+          state.mode = 'view';
+          state.error = '';
+          render();
+        }
+
+        function addHeader(field) {
+          var input = document.querySelector('.al-new-header[data-field="' + field + '"]');
+          if (!input) return;
+          var raw = input.value;
+          var message = validateHeaderName(raw);
+          if (message) {
+            showError(message);
+            return;
+          }
+          var name = String(raw).trim();
+          var duplicated = (state.draft[field] || []).some(function (item) {
+            return normalized(item) === normalized(name);
+          });
+          if (duplicated) {
+            showError('Header 已存在（大小写不敏感）：' + name);
+            return;
+          }
+          state.draft[field].push(name);
+          input.value = '';
+          showError('');
+          render();
+        }
+
+        function save() {
+          // PUT /open-api/v1/access-log/config：整组全量替换，两段均可为空数组
+          var fields = ['req_headers', 'res_headers'];
+          for (var i = 0; i < fields.length; i++) {
+            var field = fields[i];
+            var list = state.draft[field] || [];
+            for (var j = 0; j < list.length; j++) {
+              var message = validateHeaderName(list[j]);
+              if (message) {
+                showError(fieldLabel(field) + '白名单：' + message);
+                return;
+              }
+            }
+          }
+          saved = {
+            req_headers: state.draft.req_headers.slice(),
+            res_headers: state.draft.res_headers.slice()
+          };
+          MockData.accessLogConfig = {
+            req_headers: saved.req_headers.slice(),
+            res_headers: saved.res_headers.slice()
+          };
+          state.mode = 'view';
+          state.error = '';
+          render();
+          Prototype.toast('提交成功！');
+        }
+
+        function bind() {
+          var editBtn = document.getElementById('al-edit');
+          if (editBtn) editBtn.addEventListener('click', enterEdit);
+
+          var cancelBtn = document.getElementById('al-cancel');
+          if (cancelBtn) cancelBtn.addEventListener('click', cancelEdit);
+
+          var saveBtn = document.getElementById('al-save');
+          if (saveBtn) saveBtn.addEventListener('click', save);
+
+          document.querySelectorAll('.al-tag-close').forEach(function (el) {
+            el.addEventListener('click', function () {
+              var field = el.getAttribute('data-field');
+              var index = Number(el.getAttribute('data-index'));
+              state.draft[field].splice(index, 1);
+              state.error = '';
+              render();
+            });
+          });
+
+          document.querySelectorAll('.al-add-btn').forEach(function (el) {
+            el.addEventListener('click', function () {
+              addHeader(el.getAttribute('data-field'));
+            });
+          });
+
+          document.querySelectorAll('.al-new-header').forEach(function (el) {
+            el.addEventListener('keydown', function (event) {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                addHeader(el.getAttribute('data-field'));
+              }
+            });
+            el.addEventListener('input', function () { showError(''); });
+          });
+        }
+
+        render();
+      });
+    </script>
+  </body>
+</html>

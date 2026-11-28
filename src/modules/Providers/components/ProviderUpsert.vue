@@ -313,7 +313,7 @@
 
 <script>
 import { cloneDeep } from 'lodash';
-import { ProviderNameRegCheck, K8sPoolNameRegCheck, maskSecretKey } from '@/utils/const';
+import { ProviderNameRegCheck, K8sPoolNameRegCheck, maskSecretKey, utf8ByteLength } from '@/utils/const';
 import InstancePool, {
     formatInstancePoolForApi,
     getInstanceEndpointHosts,
@@ -377,8 +377,9 @@ export default {
                 callback();
                 return;
             }
-            if (value.length > 256) {
-                callback(new Error(that.$t('cluster.descriptionLengthError')));
+            // api-define：描述上限 256 字节（按 UTF-8 计），不能直接用 String.length
+            if (utf8ByteLength(value) > 256) {
+                callback(new Error(that.$t('provider.descriptionLengthError')));
                 return;
             }
             if (/[\x00-\x1F\x7F]/.test(value)) {
