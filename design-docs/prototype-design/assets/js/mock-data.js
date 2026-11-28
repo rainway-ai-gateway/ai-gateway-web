@@ -387,7 +387,7 @@ window.MockData = {
           cooldown: '30s',
           success_threshold: 3,
         },
-        timeout: { connect: '300ms', call: '2s' },
+        timeout: { connect: '300ms', call: '35s' },
       },
     },
     {
@@ -413,7 +413,16 @@ window.MockData = {
           enable_eviction: false,
         },
       },
-      epp_runtime: null,
+      epp_runtime: {
+        check: {
+          disabled: false,
+          check_interval: '1s',
+          fail_threshold: 3,
+          cooldown: '45s',
+          success_threshold: 2,
+        },
+        timeout: { connect: '500ms', call: '65s' },
+      },
     },
   ],
   eppPool: {
@@ -1641,7 +1650,7 @@ window.MockData = {
         ai_provider: 'anthropic', ai_protocol: 'anthropic', ai_mode: 'chat', ai_stream: 0,
         res_status_code: 500, err_code: 'UPSTREAM_TIMEOUT', err_msg: 'upstream request timeout after 30s',
         ai_input_tokens: 2000, ai_output_tokens: 0, ai_total_tokens: 2000,
-        all_time: 30000, ai_ttft_us: null, ai_tpot_us: null,
+        all_time: 30000, ai_ttft_us: 450000, ai_tpot_us: 22000,
         ai_cost_value: 0.0003, ai_cost_currency: 'USD',
         ai_rate_limit_hits: null, ai_auth_reject_quota_plans: null,
         level1Name: 'team', level1: 'dev',
@@ -1922,6 +1931,12 @@ window.MockData = {
   // ========== 密钥收敛任务（GET /open-api/v1/security/reencrypt-sweeps） ==========
   // running 时 summary 为空对象、duration_ms=0、finished_at 为空；完成时才按表分组落库；
   // dry-run 成功任务 error="dry_run"（语义标记，非失败）；failed 含 executor lost。
+  // 2026-11-16 新增：GET/PUT /open-api/v1/access-log/config（访问日志 Header 白名单，单例全局配置）
+  accessLogConfig: {
+    req_headers: ['business_type', 'x-request-id'],
+    res_headers: ['x-trace-id'],
+  },
+
   reencryptSweeps: {
     list: [
       {
